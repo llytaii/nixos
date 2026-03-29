@@ -30,24 +30,83 @@
   };
   console.keyMap = "de";
 
-  # Services
+  # Hyprland
+  programs.hyprland = {
+    enable = true;
+    xwayland.enable = true;
+  };
+
+  # Display manager (greetd with TUI greeter)
+  services.greetd = {
+    enable = true;
+    settings = {
+      default_session = {
+        command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --remember-session";
+        user = "greeter";
+      };
+    };
+  };
+
+  # Audio (PipeWire)
+  security.rtkit.enable = true;
+  services.pipewire = {
+    enable = true;
+    alsa.enable = true;
+    alsa.support32Bit = true;
+    pulse.enable = true;
+  };
+
+  # Security
+  security.pam.services.hyprlock = {};
   services.openssh.enable = true;
+
+  # Software rendering for Hyper-V (remove these when on bare metal or with GPU passthrough)
+  environment.sessionVariables = {
+    LIBGL_ALWAYS_SOFTWARE = "1";
+    WLR_RENDERER_ALLOW_SOFTWARE = "1";
+    WLR_NO_HARDWARE_CURSORS = "1";
+  };
 
   # Users
   users.users.felix = {
     isNormalUser = true;
     description = "Felix";
-    extraGroups = [ "networkmanager" "wheel" ];
+    extraGroups = [ "networkmanager" "wheel" "audio" "video" ];
+    shell = pkgs.nushell;
   };
+  environment.shells = with pkgs; [ nushell ];
 
-  # Packages
+  # Nix
   nixpkgs.config.allowUnfree = true;
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
+  # Fonts
+  fonts.packages = with pkgs; [
+    nerd-fonts.jetbrains-mono
+  ];
+
+  # System packages
   environment.systemPackages = with pkgs; [
     git
-    neovim
     claude-code
+    dotnet-sdk_10
+    fsautocomplete
+    fantomas
+
+    # Screenshot & clipboard
+    grim
+    slurp
+    wl-clipboard
+    cliphist
+
+    gh
+
+    # Desktop utilities
+    polkit_gnome
+    thunar
+    yazi
+    networkmanagerapplet
+    pavucontrol
   ];
 
   system.stateVersion = "25.11";

@@ -56,6 +56,12 @@
     pulse.enable = true;
   };
 
+  # Bluetooth
+  hardware.bluetooth = {
+    enable = true;
+    powerOnBoot = true;
+  };
+
   # Security
   security.pam.services.hyprlock = {};
   services.openssh.enable = true;
@@ -65,6 +71,8 @@
     LIBGL_ALWAYS_SOFTWARE = "1";
     WLR_RENDERER_ALLOW_SOFTWARE = "1";
     WLR_NO_HARDWARE_CURSORS = "1";
+    DOTNET_CLI_TELEMETRY_OPTOUT = "1";
+    DOTNET_NOLOGO = "1";
   };
 
   # Users
@@ -93,6 +101,20 @@
     fsautocomplete
     fantomas
 
+    # Rust
+    cargo
+    rustc
+    rust-analyzer
+    rustfmt
+    clippy
+
+    # Zig
+    zig
+    zls
+
+    # C# (dotnet-sdk already above)
+    omnisharp-roslyn
+
     # Screenshot & clipboard
     grim
     slurp
@@ -103,11 +125,13 @@
 
     # Desktop utilities
     polkit_gnome
-    thunar
     yazi
     networkmanagerapplet
     pavucontrol
   ];
+
+  # Nautilus file manager
+  services.gvfs.enable = true;
 
   system.stateVersion = "25.11";
 }

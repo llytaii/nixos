@@ -1,4 +1,4 @@
-{ config, pkgs, zen-browser, firefox-addons, ... }:
+{ config, pkgs, firefox-addons, ... }:
 
 {
   home.username = "felix";
@@ -43,13 +43,14 @@
       "$mod" = "SUPER";
       "$terminal" = "ghostty";
       "$menu" = "fuzzel";
-      "$fileManager" = "thunar";
+      "$fileManager" = "nautilus";
 
       monitor = [ ",preferred,auto,1" ];
 
       env = [
         "XCURSOR_SIZE,24"
         "XCURSOR_THEME,Bibata-Modern-Classic"
+        "GTK_THEME,Catppuccin-Mocha-Standard-Mauve-Dark"
       ];
 
       exec-once = [
@@ -99,6 +100,7 @@
       bind = [
         "$mod, Return, exec, $terminal"
         "$mod, Q, killactive,"
+        "$mod SHIFT, E, exit,"
         "$mod, E, exec, $fileManager"
         "$mod, Space, exec, $menu"
         "$mod, V, togglefloating,"
@@ -183,106 +185,87 @@
     };
   };
 
-  # Neovim
+  # Neovim (vanilla)
   programs.neovim = {
     enable = true;
     defaultEditor = true;
+  };
 
-    plugins = with pkgs.vimPlugins; [
-      # LSP
-      nvim-lspconfig
+  # direnv (auto-loads dev shells per project)
+  programs.direnv = {
+    enable = true;
+    enableNushellIntegration = true;
+    nix-direnv.enable = true;
+  };
 
-      # Autocomplete
-      nvim-cmp
-      cmp-nvim-lsp
-      cmp-buffer
-      cmp-path
-      luasnip
-      cmp_luasnip
+  # btop (system monitor)
+  programs.btop = {
+    enable = true;
+    settings = {
+      vim_keys = true;
+    };
+  };
 
-      # Syntax highlighting
-      (nvim-treesitter.withPlugins (p: [
-        p.fsharp p.nix p.lua p.json p.yaml p.markdown p.bash
-      ]))
-    ];
+  # eza (modern ls)
+  programs.eza = {
+    enable = true;
+    icons = "auto";
+    git = true;
+  };
 
-    initLua = ''
-      -- Minimal settings
-      vim.g.mapleader = " "
-      vim.opt.number = true
-      vim.opt.relativenumber = true
-      vim.opt.signcolumn = "yes"
-      vim.opt.tabstop = 4
-      vim.opt.shiftwidth = 4
-      vim.opt.expandtab = true
-      vim.opt.termguicolors = true
-      vim.opt.updatetime = 300
+  # bat (modern cat)
+  programs.bat.enable = true;
 
-      -- LSP: F# (FsAutoComplete)
-      local capabilities = require("cmp_nvim_lsp").default_capabilities()
-      require("lspconfig").fsautocomplete.setup({
-        capabilities = capabilities,
-      })
+  # fzf (fuzzy finder)
+  programs.fzf.enable = true;
 
-      -- LSP keybindings (only active when LSP attaches)
-      vim.api.nvim_create_autocmd("LspAttach", {
-        callback = function(args)
-          local opts = { buffer = args.buf }
-          vim.keymap.set("n", "gd", vim.lsp.buf.definition, opts)
-          vim.keymap.set("n", "gr", vim.lsp.buf.references, opts)
-          vim.keymap.set("n", "K", vim.lsp.buf.hover, opts)
-          vim.keymap.set("n", "<leader>rn", vim.lsp.buf.rename, opts)
-          vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, opts)
-          vim.keymap.set("n", "<leader>f", function() vim.lsp.buf.format({ async = true }) end, opts)
-          vim.keymap.set("n", "[d", vim.diagnostic.goto_prev, opts)
-          vim.keymap.set("n", "]d", vim.diagnostic.goto_next, opts)
-          vim.keymap.set("n", "<leader>e", vim.diagnostic.open_float, opts)
-        end,
-      })
+  # tealdeer (tldr pages - short man pages)
+  programs.tealdeer = {
+    enable = true;
+    settings.updates.auto_update = true;
+  };
 
-      -- Autocomplete
-      local cmp = require("cmp")
-      local luasnip = require("luasnip")
+  # mpv (media player)
+  programs.mpv.enable = true;
 
-      cmp.setup({
-        snippet = {
-          expand = function(args) luasnip.lsp_expand(args.body) end,
-        },
-        mapping = cmp.mapping.preset.insert({
-          ["<C-b>"] = cmp.mapping.scroll_docs(-4),
-          ["<C-f>"] = cmp.mapping.scroll_docs(4),
-          ["<C-Space>"] = cmp.mapping.complete(),
-          ["<C-e>"] = cmp.mapping.abort(),
-          ["<CR>"] = cmp.mapping.confirm({ select = true }),
-          ["<Tab>"] = cmp.mapping(function(fallback)
-            if cmp.visible() then cmp.select_next_item()
-            elseif luasnip.expand_or_jumpable() then luasnip.expand_or_jump()
-            else fallback() end
-          end, { "i", "s" }),
-          ["<S-Tab>"] = cmp.mapping(function(fallback)
-            if cmp.visible() then cmp.select_prev_item()
-            elseif luasnip.jumpable(-1) then luasnip.jump(-1)
-            else fallback() end
-          end, { "i", "s" }),
-        }),
-        sources = cmp.config.sources({
-          { name = "nvim_lsp" },
-          { name = "luasnip" },
-        }, {
-          { name = "buffer" },
-          { name = "path" },
-        }),
-      })
-    '';
+  # SSH
+  programs.ssh = {
+    enable = true;
+    enableDefaultConfig = false;
   };
 
   # Nushell
   programs.nushell.enable = true;
 
-  # Starship prompt
+  # Starship prompt (minimal + git/nix aware)
   programs.starship = {
     enable = true;
     enableNushellIntegration = true;
+    settings = {
+      format = "$directory$git_branch$git_status$nix_shell$character";
+      directory = {
+        truncation_length = 0;
+        truncate_to_repo = false;
+        style = "bold mauve";
+      };
+      git_branch = {
+        format = "[$branch]($style) ";
+        style = "bold blue";
+      };
+      git_status = {
+        format = "[$all_status$ahead_behind]($style) ";
+        style = "bold peach";
+      };
+      nix_shell = {
+        format = "[$symbol$state]($style) ";
+        symbol = " ";
+        style = "bold lavender";
+      };
+      character = {
+        success_symbol = "[>](bold green)";
+        error_symbol = "[>](bold red)";
+      };
+    };
   };
 
   # Zoxide (smart cd)
@@ -302,7 +285,7 @@
         spacing = 8;
         modules-left = [ "hyprland/workspaces" ];
         modules-center = [ "clock" ];
-        modules-right = [ "cpu" "memory" "network" "wireplumber" "tray" ];
+        modules-right = [ "cpu" "memory" "network" "bluetooth" "wireplumber" "tray" ];
 
         "hyprland/workspaces" = {
           format = "{name}";
@@ -337,6 +320,16 @@
           on-click = "pavucontrol";
         };
 
+        bluetooth = {
+          format = "󰂯";
+          format-connected = "󰂱 {num_connections}";
+          format-disabled = "󰂲";
+          tooltip-format = "{controller_alias}\n{num_connections} connected";
+          tooltip-format-connected = "{controller_alias}\n{num_connections} connected\n\n{device_enumerate}";
+          tooltip-format-enumerate-connected = "{device_alias}";
+          on-click = "overskride";
+        };
+
         tray.spacing = 8;
       };
     };
@@ -369,7 +362,7 @@
         background-color: @surface0;
       }
 
-      #clock, #cpu, #memory, #network, #wireplumber, #tray {
+      #clock, #cpu, #memory, #network, #bluetooth, #wireplumber, #tray {
         padding: 0 12px;
         margin: 4px 0;
         border-radius: 6px;
@@ -385,6 +378,7 @@
       #cpu { color: @green; }
       #memory { color: @peach; }
       #network { color: @blue; }
+      #bluetooth { color: @sky; }
       #wireplumber { color: @yellow; }
     '';
   };
@@ -496,14 +490,13 @@
     };
   };
 
-  # Zen Browser
+  # Firefox
   programs.firefox = {
     enable = true;
-    package = zen-browser.packages.${pkgs.system}.default;
     profiles.default = {
       isDefault = true;
       extensions.force = true;
-      extensions.packages = with firefox-addons.packages.${pkgs.system}; [
+      extensions.packages = with firefox-addons.packages.${pkgs.stdenv.hostPlatform.system}; [
         ublock-origin
         vimium-c
         proton-pass
@@ -534,8 +527,134 @@
         "dom.event.clipboardevents.enabled" = false;
         "geo.enabled" = false;
         "permissions.default.geo" = 2;
+
+        # Disable AI features
+        "browser.ml.chat.enabled" = false;
+        "browser.ml.chat.sidebar" = false;
+
+        # Disable telemetry & studies
+        "toolkit.telemetry.enabled" = false;
+        "toolkit.telemetry.unified" = false;
+        "toolkit.telemetry.archive.enabled" = false;
+        "datareporting.healthreport.uploadEnabled" = false;
+        "datareporting.policy.dataSubmissionEnabled" = false;
+        "app.shield.optoutstudies.enabled" = false;
+        "app.normandy.enabled" = false;
+        "browser.discovery.enabled" = false;
+        "browser.newtabpage.activity-stream.feeds.telemetry" = false;
+        "browser.newtabpage.activity-stream.telemetry" = false;
+        "browser.ping-centre.telemetry" = false;
       };
     };
+  };
+
+  # Extra packages
+  home.packages = with pkgs; [
+    telegram-desktop
+    signal-desktop
+    element-desktop
+    nautilus
+    imv
+    nwg-displays
+    nwg-look
+    overskride
+    aria2
+    fd
+    ripgrep
+    jq
+    p7zip
+    unzip
+  ];
+
+  # dconf settings
+  dconf.settings = {
+    "org/gnome/desktop/interface" = {
+      gtk-theme = "Catppuccin-Mocha-Standard-Mauve-Dark";
+      icon-theme = "Papirus-Dark";
+      font-name = "JetBrainsMono Nerd Font 11";
+      color-scheme = "prefer-dark";
+    };
+    "org/gnome/nautilus/preferences" = {
+      default-folder-viewer = "list-view";
+      show-hidden-files = false;
+      show-delete-permanently = true;
+    };
+    "org/gnome/nautilus/list-view" = {
+      default-zoom-level = "small";
+    };
+    "org/gtk/gtk4/settings/file-chooser" = {
+      sort-directories-first = true;
+    };
+  };
+
+  # Zed Editor
+  programs.zed-editor = {
+    enable = true;
+    extraPackages = with pkgs; [
+      fsautocomplete
+      fantomas
+      rust-analyzer
+      omnisharp-roslyn
+      zls
+    ];
+    userSettings = {
+      ui_font_family = "JetBrainsMono Nerd Font";
+      ui_font_size = 14;
+      buffer_font_family = "JetBrainsMono Nerd Font";
+      buffer_font_size = 14;
+      tab_size = 4;
+      telemetry = {
+        diagnostics = false;
+        metrics = false;
+      };
+      lsp = {
+        fsautocomplete = {
+          binary = {
+            path = "fsautocomplete";
+            arguments = [ "--adaptive-lsp-server-enabled" ];
+          };
+        };
+        rust-analyzer = {
+          binary = {
+            path = "rust-analyzer";
+          };
+        };
+        omnisharp = {
+          binary = {
+            path = "OmniSharp";
+          };
+        };
+        zls = {
+          binary = {
+            path = "zls";
+          };
+        };
+      };
+      languages = {
+        "F#" = {
+          formatter = {
+            external = {
+              command = "fantomas";
+              arguments = [ "--stdin" "--stdout" ];
+            };
+          };
+        };
+        "Rust" = {
+          formatter = {
+            external = {
+              command = "rustfmt";
+            };
+          };
+        };
+      };
+    };
+    extensions = [
+      "catppuccin"
+      "nix"
+      "fsharp"
+      "zig"
+      "csharp"
+    ];
   };
 
   # GitHub CLI
